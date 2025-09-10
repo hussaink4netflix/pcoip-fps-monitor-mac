@@ -39,37 +39,9 @@ cd /Users/hussaink/Documents/Scripts/Mac_PCoIP_Test
 pip3 install -r requirements.txt
 ```
 
-3. (Optional) For enhanced GPU monitoring, you may need to run with sudo privileges.
-
-## PCoIP Ultra Setup
-
-### Linux Host Configuration
-
-1. **Enable GPU Optimization**:
-   Edit `/etc/pcoip-agent/pcoip-agent.conf` and add:
-   ```ini
-   pcoip_ultra = 2
-   ```
-
-2. **Restart PCoIP Agent**:
-   ```bash
-   sudo systemctl restart pcoip-agent
-   ```
-
-3. **Verify GPU Support**:
-   ```bash
-   nvidia-smi
-   # Ensure NVENC support is available
-   ```
-
 ### Mac Client Configuration
 
-1. **Disable Enhanced A/V Sync** (recommended for PCoIP Ultra):
-   ```bash
-   defaults write "com.teradici.Teradici PCoIP Client" enable_enhanced_avsync 0
-   ```
-
-2. **Verify AVX2 Support**:
+1. **Verify AVX2 Support**:
    ```bash
    sysctl -a | grep machdep.cpu.leaf7_features
    # Should show AVX2 support
