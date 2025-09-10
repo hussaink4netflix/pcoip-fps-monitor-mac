@@ -28,13 +28,12 @@ from realtime_fps_reader import RealTimeFPSReader
 
 @dataclass
 class FPSDataPoint:
-    """Single FPS, latency, CPU measurement, and offload mode"""
+    """Single FPS, latency, and CPU measurement"""
     timestamp: datetime.datetime
     fps: float
     frame_draws: float
     latency_ms: float
     cpu_usage: float
-    offload_mode: str
     source: str = "anyware_health"
 
 class FPSBehaviorAnalyzer:
@@ -62,7 +61,6 @@ class FPSBehaviorAnalyzer:
         fps_values = [dp.fps for dp in recent_data]
         latency_values = [dp.latency_ms for dp in recent_data]
         cpu_values = [dp.cpu_usage for dp in recent_data]
-        mode_values = [dp.offload_mode for dp in recent_data]
         
         # Basic statistics
         avg_fps = sum(fps_values) / len(fps_values)
@@ -99,11 +97,6 @@ class FPSBehaviorAnalyzer:
         # Latency analysis
         high_latency_count = sum(1 for lat in latency_values if lat > 30)
         
-        # Offload mode analysis
-        gpu_mode_count = sum(1 for mode in mode_values if mode == "GPU Offload")
-        cpu_mode_count = sum(1 for mode in mode_values if mode == "CPU Offload") 
-        unknown_mode_count = sum(1 for mode in mode_values if mode == "Unknown")
-        primary_mode = max(set(mode_values), key=mode_values.count) if mode_values else "Unknown"
         
         return {
             'time_window_minutes': time_window_minutes,
@@ -135,13 +128,6 @@ class FPSBehaviorAnalyzer:
                 'moderate_cpu_count': moderate_cpu,
                 'high_cpu_count': high_cpu,
                 'critical_cpu_count': critical_cpu
-            },
-            'mode_analysis': {
-                'primary_mode': primary_mode,
-                'gpu_mode_count': gpu_mode_count,
-                'cpu_mode_count': cpu_mode_count,
-                'unknown_mode_count': unknown_mode_count,
-                'mode_stability': max(gpu_mode_count, cpu_mode_count) / len(recent_data) * 100 if recent_data else 0
             },
             'quality_indicators': {
                 'high_latency_count': high_latency_count,
@@ -244,7 +230,6 @@ class FPSResearchMonitor:
                     frame_draws=current_fps.get('frame_draws', 0),
                     latency_ms=current_fps.get('rendering_latency_ms', 0),
                     cpu_usage=cpu_percent,
-                    offload_mode=current_fps.get('offload_mode', 'Unknown'),
                     source="anyware_health"
                 )
         except Exception as e:
@@ -270,14 +255,12 @@ class FPSResearchMonitor:
             current_fps = recent_data[-1].fps
             current_latency = recent_data[-1].latency_ms
             current_cpu = recent_data[-1].cpu_usage
-            current_mode = recent_data[-1].offload_mode
             avg_fps_10 = sum(dp.fps for dp in recent_data) / len(recent_data)
             avg_cpu_10 = sum(dp.cpu_usage for dp in recent_data) / len(recent_data)
         else:
             current_fps = 0
             current_latency = 0
             current_cpu = 0
-            current_mode = "Unknown"
             avg_fps_10 = 0
             avg_cpu_10 = 0
             
@@ -292,7 +275,6 @@ class FPSResearchMonitor:
         info_table.add_row("🎮 Current FPS", f"{current_fps:.1f}", self.get_fps_status(current_fps))
         info_table.add_row("⚡ Current Latency", f"{current_latency:.1f}ms", self.get_latency_status(current_latency))
         info_table.add_row("🖥️  Current CPU", f"{current_cpu:.1f}%", self.get_cpu_status(current_cpu))
-        info_table.add_row("🔧 Offload Mode", current_mode, self.get_mode_status(current_mode))
         info_table.add_row("📈 Avg FPS (10s)", f"{avg_fps_10:.1f}", self.get_fps_status(avg_fps_10))
         info_table.add_row("🔄 Avg CPU (10s)", f"{avg_cpu_10:.1f}%", self.get_cpu_status(avg_cpu_10))
         
@@ -349,14 +331,6 @@ class FPSResearchMonitor:
         else:
             return "🔴 Critical"
             
-    def get_mode_status(self, mode: str) -> str:
-        """Get offload mode status emoji"""
-        if mode == "GPU Offload":
-            return "🎮 GPU Mode"
-        elif mode == "CPU Offload":
-            return "🖥️ CPU Mode"
-        else:
-            return "❓ Unknown"
             
     def check_milestones(self):
         """Check and process milestone reports"""
@@ -394,7 +368,6 @@ class FPSResearchMonitor:
         latency_stats = analysis['latency_stats']
         cpu_stats = analysis['cpu_stats']
         perf_zones = analysis['performance_zones']
-        mode_analysis = analysis['mode_analysis']
         quality = analysis['quality_indicators']
         
         report_table = Table(show_header=True)
@@ -434,11 +407,6 @@ class FPSResearchMonitor:
                            "Efficient" if quality['cpu_efficient'] else "High Usage",
                            "🟢 Good" if quality['cpu_efficient'] else "🟡 Monitor")
         
-        # Offload Mode Analysis
-        report_table.add_row("🔧 Primary Mode", mode_analysis['primary_mode'], 
-                           "🎮 GPU" if mode_analysis['primary_mode'] == "GPU Offload" else "🖥️ CPU" if mode_analysis['primary_mode'] == "CPU Offload" else "❓ Unknown")
-        report_table.add_row("📊 Mode Stability", f"{mode_analysis['mode_stability']:.1f}%",
-                           "🟢 Stable" if mode_analysis['mode_stability'] > 90 else "🟡 Variable" if mode_analysis['mode_stability'] > 70 else "🔴 Unstable")
         
         self.console.print(report_table)
         self.console.print(f"\n[green]📁 Graph saved: fps_research_{period.lower().replace('-', '')}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.png[/green]")
@@ -492,8 +460,7 @@ class FPSResearchMonitor:
         if self.analyzer.data_points:
             final_analysis = self.analyzer.analyze_fps_behavior(int(elapsed.total_seconds() / 60))
             if final_analysis:
-                mode_info = final_analysis['mode_analysis']['primary_mode']
-                self.console.print(f"\n[green]📈 Overall Performance: {final_analysis['fps_stats']['average']:.1f} FPS avg, {final_analysis['latency_stats']['average_ms']:.1f}ms latency, {final_analysis['cpu_stats']['average']:.1f}% CPU, {mode_info}[/green]")
+                self.console.print(f"\n[green]📈 Overall Performance: {final_analysis['fps_stats']['average']:.1f} FPS avg, {final_analysis['latency_stats']['average_ms']:.1f}ms latency, {final_analysis['cpu_stats']['average']:.1f}% CPU[/green]")
 
 
 def main():
