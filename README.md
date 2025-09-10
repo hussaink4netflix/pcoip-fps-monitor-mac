@@ -1,13 +1,12 @@
-# PCoIP FPS Research Monitor with CPU Usage & GPU/CPU Offload Detection
+# PCoIP FPS Research Monitor with CPU Usage
 
-A comprehensive performance monitoring tool for testing GPU optimization with PCoIP Ultra when using a Mac client to remote into a Linux machine. Now includes real-time CPU monitoring and detection of GPU vs CPU offload modes from PCoIP logs.
+A comprehensive performance monitoring tool for testing GPU optimization with PCoIP Ultra when using a Mac client to remote into a Linux machine. Now includes real-time CPU monitoring and FPS analysis.
 
 ## Features
 
 - **Real-time Performance Dashboard**: Monitor CPU, GPU, memory, and network metrics
 - **Frame Rate Analysis**: Track framerate consistency and detect dropped frames  
 - **🎯 NEW: CPU Usage Monitoring**: Real-time CPU usage tracking with performance zones
-- **🎯 NEW: GPU/CPU Offload Detection**: Automatically detect and display current offload mode from PCoIP logs
 - **GPU Optimization Monitoring**: Verify PCoIP Ultra GPU acceleration is working
 - **Network Performance**: Monitor bandwidth usage and packet statistics
 - **Frame Timing**: Detect actual frame updates and measure timing consistency
@@ -81,7 +80,7 @@ pip3 install -r requirements.txt
 
 ### FPS Research Monitor (Recommended)
 
-For comprehensive monitoring with CPU usage and offload mode detection:
+For comprehensive monitoring with CPU usage:
 ```bash
 ./start_fps_research.sh
 ```
@@ -89,7 +88,6 @@ For comprehensive monitoring with CPU usage and offload mode detection:
 This launches the enhanced FPS research monitor with:
 - Real-time FPS and latency monitoring
 - CPU usage tracking with performance zones
-- GPU vs CPU offload mode detection from PCoIP logs
 - Live trend charts (FPS, latency, CPU usage)
 - 10-minute automated performance analysis
 - Advanced inconsistency detection
@@ -103,11 +101,6 @@ This launches the enhanced FPS research monitor with:
   - 🟠 High (60-80%): Potential bottleneck
   - 🔴 Critical (80-100%): Performance issues likely
 
-### GPU/CPU Offload Mode
-- **GPU Offload**: Server-side GPU encoding (optimal for performance)
-- **CPU Offload**: Server-side CPU encoding (fallback mode)
-- **Detection**: Automatically parsed from PCoIP client logs
-
 ### PCoIP Performance
 - **Frame Rate**: Real-time FPS monitoring
 - **Latency**: Network round-trip time
@@ -117,8 +110,7 @@ This launches the enhanced FPS research monitor with:
 
 Look for these signs that GPU optimization is working:
 
-1. **Offload Mode**: Monitor should show "GPU Offload" ✅
-2. **Performance Metrics**:
+1. **Performance Metrics**:
    - Lower CPU usage on host
    - Higher GPU usage on host  
    - Improved frame consistency
@@ -129,14 +121,7 @@ Look for these signs that GPU optimization is working:
 
 ### Common Issues
 
-**1. Shows "CPU Offload" instead of "GPU Offload"**
-- Verify Linux host has NVENC-capable NVIDIA GPU
-- Check `pcoip_ultra = 2` in `/etc/pcoip-agent/pcoip-agent.conf`
-- Restart PCoIP agent: `sudo systemctl restart pcoip-agent`
-- Disconnect and reconnect PCoIP session
-- Verify network is LAN-only (GPU acceleration disabled over WAN)
-
-**2. "Module not found: psutil"**
+**1. "Module not found: psutil"**
 ```bash
 source pcoip_env/bin/activate
 pip install -r requirements.txt
@@ -153,10 +138,9 @@ pip install -r requirements.txt
 ## Technical Notes
 
 - CPU monitoring uses `psutil` library for cross-platform compatibility
-- Offload mode detection parses PCoIP client logs in real-time
 - Frame detection uses screen capture and change detection algorithms
 - GPU monitoring may require elevated privileges on macOS
-- Long-running PCoIP sessions may be "locked" to initial offload mode
+- Performance data is collected from PCoIP client logs in real-time
 
 ## Version History
 
@@ -164,4 +148,4 @@ pip install -r requirements.txt
 - **v1.1**: Added frame detection and PCoIP window detection
 - **v1.2**: Enhanced GPU monitoring and real-time dashboard
 - **v2.0**: Added live trending with charts and 10-minute analysis
-- **v2.1**: 🎯 Added CPU usage monitoring and GPU/CPU offload detection
+- **v2.1**: 🎯 Added CPU usage monitoring and performance analysis
