@@ -8,14 +8,15 @@ import os
 import re
 import time
 import glob
+import platform
 from typing import Dict, Optional
 from datetime import datetime
 
 class RealTimeFPSReader:
     """Read real-time FPS data from PCoIP client logs"""
     
-    def __init__(self):
-        self.log_dir = "/Users/hussaink/Library/Logs/Teradici/PCoIPClient"
+    def __init__(self, custom_log_dir: Optional[str] = None):
+        self.log_dir = custom_log_dir or self._detect_pcoip_log_directory()
         self.current_log_file = None
         self.last_position = 0
         self.latest_stats = {
@@ -25,6 +26,52 @@ class RealTimeFPSReader:
             'rendering_latency_ms': 0,  # Rendering latency
             'timestamp': None,
             'last_updated': None
+        }
+        
+    def _detect_pcoip_log_directory(self) -> str:
+        """Auto-detect PCoIP log directory based on the operating system"""
+        system = platform.system()
+        username = os.getenv('USER') or os.getenv('USERNAME') or 'user'
+        
+        if system == "Darwin":  # macOS
+            return f"/Users/{username}/Library/Logs/Teradici/PCoIPClient"
+        elif system == "Windows":
+            # Windows PCoIP client log locations
+            appdata = os.getenv('LOCALAPPDATA', f'C:\\Users\\{username}\\AppData\\Local')
+            possible_paths = [
+                os.path.join(appdata, 'Teradici', 'PCoIPClient', 'logs'),
+                os.path.join(appdata, 'Teradici', 'logs'),
+                f'C:\\Users\\{username}\\Documents\\Teradici\\PCoIPClient\\logs'
+            ]
+            for path in possible_paths:
+                if os.path.exists(path):
+                    return path
+            return possible_paths[0]  # Return first path as default
+        elif system == "Linux":
+            # Linux PCoIP client log locations
+            home = os.path.expanduser("~")
+            possible_paths = [
+                os.path.join(home, '.local', 'share', 'Teradici', 'PCoIPClient', 'logs'),
+                os.path.join(home, '.pcoip', 'logs'),
+                f'/var/log/pcoip',
+                os.path.join(home, 'Documents', 'PCoIP', 'logs')
+            ]
+            for path in possible_paths:
+                if os.path.exists(path):
+                    return path
+            return possible_paths[0]  # Return first path as default
+        else:
+            # Fallback for unknown systems
+            return os.path.join(os.path.expanduser("~"), "PCoIP", "logs")
+    
+    def get_platform_info(self) -> Dict[str, str]:
+        """Get information about the current platform and log detection"""
+        system = platform.system()
+        return {
+            'platform': f"{system} {platform.release()}",
+            'detected_log_dir': self.log_dir,
+            'log_dir_exists': os.path.exists(self.log_dir),
+            'username': os.getenv('USER') or os.getenv('USERNAME') or 'unknown'
         }
         
     def find_current_log_file(self) -> Optional[str]:
@@ -183,8 +230,20 @@ def main():
     """Test the real-time FPS reader"""
     fps_reader = RealTimeFPSReader()
     
-    # Test current FPS reading
-    print("📊 Testing Current FPS Reading:")
+    # Show platform detection information
+    platform_info = fps_reader.get_platform_info()
+    print("🖥️  Platform Detection:")
+    print(f"   Platform: {platform_info['platform']}")
+    print(f"   Username: {platform_info['username']}")
+    print(f"   Log Directory: {platform_info['detected_log_dir']}")
+    print(f"   Directory Exists: {'✅' if platform_info['log_dir_exists'] else '❌'}")
+    
+    if not platform_info['log_dir_exists']:
+        print("⚠️  Warning: PCoIP log directory not found!")
+        print("   Make sure PCoIP client is installed and has been run at least once.")
+        print("   You can also specify a custom log directory.")
+    
+    print("\n📊 Testing Current FPS Reading:")
     current_stats = fps_reader.get_current_fps()
     
     if current_stats['fps'] > 0:

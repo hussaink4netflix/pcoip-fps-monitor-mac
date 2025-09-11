@@ -203,9 +203,9 @@ class FPSBehaviorAnalyzer:
 class FPSResearchMonitor:
     """Main FPS research monitoring class"""
     
-    def __init__(self):
+    def __init__(self, custom_log_dir: Optional[str] = None):
         self.console = Console()
-        self.fps_reader = RealTimeFPSReader()
+        self.fps_reader = RealTimeFPSReader(custom_log_dir)
         self.analyzer = FPSBehaviorAnalyzer()
         self.start_time = datetime.datetime.now()
         self.running = True
@@ -414,7 +414,21 @@ class FPSResearchMonitor:
     def run_monitor(self):
         """Main monitoring loop"""
         self.console.print("[bold green]🎯 Starting PCoIP FPS Research Monitor[/bold green]")
-        self.console.print("[cyan]Collecting FPS and latency data from Anyware Health logs...[/cyan]")
+        
+        # Show platform detection info
+        platform_info = self.fps_reader.get_platform_info()
+        self.console.print(f"[dim]🖥️  Platform: {platform_info['platform']}[/dim]")
+        self.console.print(f"[dim]👤 Username: {platform_info['username']}[/dim]")
+        self.console.print(f"[dim]📁 Log Directory: {platform_info['detected_log_dir']}[/dim]")
+        
+        if platform_info['log_dir_exists']:
+            self.console.print("[dim]✅ PCoIP log directory found[/dim]")
+        else:
+            self.console.print("[yellow]⚠️  PCoIP log directory not found![/yellow]")
+            self.console.print("[yellow]   Make sure PCoIP client is installed and has been run at least once[/yellow]")
+            self.console.print("[yellow]   Monitor will continue but may not collect data until logs are available[/yellow]")
+        
+        self.console.print("\n[cyan]Collecting FPS and latency data from Anyware Health logs...[/cyan]")
         self.console.print("[yellow]30-minute and 1-hour analysis reports will be generated automatically[/yellow]")
         self.console.print("\n[dim]Press Ctrl+C to stop monitoring[/dim]\n")
         
@@ -464,7 +478,59 @@ class FPSResearchMonitor:
 
 
 def main():
-    monitor = FPSResearchMonitor()
+    import argparse
+    
+    parser = argparse.ArgumentParser(
+        description="PCoIP FPS Research Monitor - Cross-platform performance monitoring tool",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  python3 fps_research_monitor.py                    # Auto-detect PCoIP logs
+  python3 fps_research_monitor.py --log-dir /path    # Custom log directory
+  python3 fps_research_monitor.py --check-platform   # Check platform support
+        """
+    )
+    
+    parser.add_argument(
+        '--log-dir', 
+        type=str, 
+        help='Custom PCoIP log directory path (overrides auto-detection)'
+    )
+    
+    parser.add_argument(
+        '--check-platform',
+        action='store_true',
+        help='Check platform compatibility and log directory detection'
+    )
+    
+    args = parser.parse_args()
+    
+    # If just checking platform, show info and exit
+    if args.check_platform:
+        from rich.console import Console
+        console = Console()
+        console.print("[bold cyan]🔍 PCoIP FPS Monitor - Platform Check[/bold cyan]")
+        
+        # Create reader to check detection
+        fps_reader = RealTimeFPSReader(args.log_dir)
+        platform_info = fps_reader.get_platform_info()
+        
+        console.print(f"🖥️  Platform: {platform_info['platform']}")
+        console.print(f"👤 Username: {platform_info['username']}")
+        console.print(f"📁 Detected Log Directory: {platform_info['detected_log_dir']}")
+        console.print(f"✅ Directory Exists: {'Yes' if platform_info['log_dir_exists'] else 'No'}")
+        
+        if platform_info['log_dir_exists']:
+            console.print("[green]✅ Platform supported! PCoIP logs found.[/green]")
+        else:
+            console.print("[yellow]⚠️  PCoIP logs not found.[/yellow]")
+            console.print("   Install PCoIP client and run it at least once, or")
+            console.print("   specify a custom log directory with --log-dir")
+        
+        return
+    
+    # Run the monitor
+    monitor = FPSResearchMonitor(args.log_dir)
     monitor.run_monitor()
 
 
